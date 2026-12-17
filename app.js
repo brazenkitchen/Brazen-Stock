@@ -251,7 +251,8 @@ $('copy').addEventListener('click',async()=>{
 
 /* ---- direct supplier messages (Gourav, chicken) ---- */
 const editing={};
-const DIRECT=[{k:'GOURAV',title:'Gourav',hi:'Hi Gourav'},{k:'MANNINGHAM POULTRY',title:'Chicken order',hi:'Hi'}];
+const DIRECT=[{k:'GOURAV',title:'Gourav',hi:'Hi Gourav',btn:'Gourav'},{k:'MANNINGHAM POULTRY',title:'Chicken order',hi:'Hi',btn:'chicken supplier'},{k:'LEEDS',title:'Sando Bread order',hi:'Hi',btn:'Sando Bread'}];
+const DEFAULT_LINKS={LEEDS:'https://chat.whatsapp.com/C5hpk7BREj1JPg21Bdp7sh'};
 const CKEY='brazen-contacts-v1';
 let contacts={};try{contacts=JSON.parse(localStorage.getItem(CKEY)||'{}')}catch(e){}
 const waNum=v=>{let d=String(v||'').replace(/\D/g,'');if(d.startsWith('00'))d=d.slice(2);if(d.startsWith('0'))d='44'+d.slice(1);return d};
@@ -261,9 +262,9 @@ function renderSup(){
   const blocks=DIRECT.map(d=>{
     const its=ITEMS.filter(i=>i.s===d.k&&(sOf(i.id)==='low'||sOf(i.id)==='out'));
     if(!its.length)return '';
-    const txt=supText(d,its),raw=String(contacts[d.k]||'').trim(),gu=grpUrl(raw),grp=!!gu,n=grp?'':waNum(raw);
+    const txt=supText(d,its),raw=String(contacts[d.k]||DEFAULT_LINKS[d.k]||'').trim(),gu=grpUrl(raw),grp=!!gu,n=grp?'':waNum(raw);
     const href=grp?gu:(n?'https://wa.me/'+n:'https://wa.me/')+'?text='+encodeURIComponent(txt);
-    return `<div class="supmsg"><h3>${esc(d.title)}</h3><p class="lead">Separate message for ${esc(supName({s:d.k}))}.${grp?' The message is copied for you: paste it in the group.':''}</p><div class="chat"><div class="bubble">${esc(txt)}</div></div><div class="acts"><a class="btn wa sm" href="${esc(href)}" target="_blank" rel="noopener" data-sup="${esc(d.k)}" data-grp="${grp?1:0}">${grp?'Copy & open group for':'Send to'} ${esc(d.title==='Chicken order'?'chicken supplier':d.title)}</a></div>${raw&&!editing[d.k]?`<button class="lk" data-edit="${esc(d.k)}">Change link</button>`:''}<div class="num"${raw&&!editing[d.k]?' hidden':''}><label for="n-${d.k.replace(/\W/g,'')}">WhatsApp number or group link</label><input id="n-${d.k.replace(/\W/g,'')}" data-k="${esc(d.k)}" inputmode="tel" placeholder="07… or chat.whatsapp.com/… link" value="${esc(contacts[d.k]||'')}"></div></div>`;
+    return `<div class="supmsg"><h3>${esc(d.title)}</h3><p class="lead">Separate message for ${esc(supName({s:d.k}))}.${grp?' The message is copied for you: paste it in the group.':''}</p><div class="chat"><div class="bubble">${esc(txt)}</div></div><div class="acts"><a class="btn wa sm" href="${esc(href)}" target="_blank" rel="noopener" data-sup="${esc(d.k)}" data-grp="${grp?1:0}">${grp?'Copy & open group for':'Send to'} ${esc(d.btn||d.title)}</a></div>${raw&&!editing[d.k]?`<button class="lk" data-edit="${esc(d.k)}">Change link</button>`:''}<div class="num"${raw&&!editing[d.k]?' hidden':''}><label for="n-${d.k.replace(/\W/g,'')}">WhatsApp number or group link</label><input id="n-${d.k.replace(/\W/g,'')}" data-k="${esc(d.k)}" inputmode="tel" placeholder="07… or chat.whatsapp.com/… link" value="${esc(raw)}"></div></div>`;
   }).join('');
   if(box.dataset.v!==blocks){
     const f=document.activeElement&&box.contains(document.activeElement)?document.activeElement.id:null;
