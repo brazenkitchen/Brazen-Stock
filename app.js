@@ -251,17 +251,17 @@ $('copy').addEventListener('click',async()=>{
 
 /* ---- direct supplier messages (Gourav, chicken) ---- */
 const editing={};
-const DIRECT=[{k:'GOURAV',title:'Gourav',hi:'Hi Gourav',btn:'Gourav'},{k:'MANNINGHAM POULTRY',title:'Chicken order',hi:'Hi',btn:'chicken supplier'},{k:'LEEDS',title:'Sando Bread order',hi:'Hi',btn:'Sando Bread'},{k:'LPG',ids:['lpg-tanks'],title:'LPG replacement',hi:'Hi',btn:'LPG',who:'LPG'}];
-const DEFAULT_LINKS={LEEDS:'https://chat.whatsapp.com/C5hpk7BREj1JPg21Bdp7sh',LPG:'https://chat.whatsapp.com/HfpIZNt8tWdIJg2QkNjTqB'};
+const DIRECT=[{k:'GOURAV',title:'Gourav',hi:'Hi Gourav',btn:'Gourav'},{k:'MANNINGHAM POULTRY',title:'Chicken order',hi:'Hi',btn:'chicken supplier'},{k:'LEEDS',title:'Sando Bread order',hi:'Hi',btn:'Sando Bread'},{k:'LPG',ids:['lpg-tanks'],title:'LPG replacement',hi:'Hi',btn:'LPG',who:'LPG'},{k:'OIL',ids:['oil-drums'],title:'Oil drums collection',hi:'Hi',btn:'oil drums',who:'oil drum collection',ask:'Our oil drums are full, can you collect please:'}];
+const DEFAULT_LINKS={LEEDS:'https://chat.whatsapp.com/C5hpk7BREj1JPg21Bdp7sh',LPG:'https://chat.whatsapp.com/HfpIZNt8tWdIJg2QkNjTqB',OIL:'https://chat.whatsapp.com/IbVKjccC6nkBFWKkM9sIoe'};
 const forDirect=(d,i)=>d.ids?d.ids.includes(i.id):i.s===d.k;
 const CKEY='brazen-contacts-v1';
 let contacts={};try{contacts=JSON.parse(localStorage.getItem(CKEY)||'{}')}catch(e){}
 const waNum=v=>{let d=String(v||'').replace(/\D/g,'');if(d.startsWith('00'))d=d.slice(2);if(d.startsWith('0'))d='44'+d.slice(1);return d};
-function supText(d,its){return `${d.hi}, it's Brazen 👋\nCan we order please:\n`+its.map(i=>`• ${i.n} – ${fmtQ(i,st.marks[i.id].q??defQ(i))}`).join('\n')+`\n\nThanks!`}
+function supText(d,its){return `${d.hi}, it's Brazen 👋\n${d.ask||'Can we order please:'}\n`+its.map(i=>st.marks[i.id].s==='full'?`• ${i.n} – full`:`• ${i.n} – ${fmtQ(i,st.marks[i.id].q??defQ(i))}`).join('\n')+`\n\nThanks!`}
 function renderSup(){
   const box=$('supMsgs');if(!box)return;
   const blocks=DIRECT.map(d=>{
-    const its=ITEMS.filter(i=>forDirect(d,i)&&(sOf(i.id)==='low'||sOf(i.id)==='out'));
+    const its=ITEMS.filter(i=>forDirect(d,i)&&need(sOf(i.id)));
     if(!its.length)return '';
     const txt=supText(d,its),raw=String(contacts[d.k]||DEFAULT_LINKS[d.k]||'').trim(),gu=grpUrl(raw),grp=!!gu,n=grp?'':waNum(raw);
     const href=grp?gu:(n?'https://wa.me/'+n:'https://wa.me/')+'?text='+encodeURIComponent(txt);
@@ -276,7 +276,7 @@ function renderSup(){
 $('supMsgs').addEventListener('click',e=>{
   const ed=e.target.closest('[data-edit]');if(ed){editing[ed.dataset.edit]=1;$('supMsgs').dataset.v='';renderSup();return}
   const a=e.target.closest('[data-sup]');if(!a)return;
-  if(a.dataset.grp==='1'){const d=DIRECT.find(x=>x.k===a.dataset.sup);const its=ITEMS.filter(i=>forDirect(d,i)&&(sOf(i.id)==='low'||sOf(i.id)==='out'));
+  if(a.dataset.grp==='1'){const d=DIRECT.find(x=>x.k===a.dataset.sup);const its=ITEMS.filter(i=>forDirect(d,i)&&need(sOf(i.id)));
     try{navigator.clipboard.writeText(supText(d,its)).then(()=>{$('msg').textContent='Message copied. In the group, tap the message box and paste.'},()=>{$('msg').textContent='Copy was blocked. Copy the message above by hand.'})}catch(err){}}
   saveDay();
 });
