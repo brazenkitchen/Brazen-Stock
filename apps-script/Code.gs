@@ -8,6 +8,7 @@
  *  - "_data": the app's working data. Hidden. Don't edit by hand.
  */
 
+const SHEET_ID = '1gJD_Cs-v6Es2Ky8NipY-Y_kc7tOIyif_SfVhQehNkiw'; // Brazen Stock App data
 const DATA = '_data';
 const LOG = 'Stock days';
 const KEEP_DAYS = 7; // live day records kept this long; "Stock days" and weekly usage are kept forever
@@ -64,12 +65,16 @@ function doPost(e) {
 
 /* ---------- storage ---------- */
 
+function book() {
+  return SpreadsheetApp.openById(SHEET_ID);
+}
+
 function json(o) {
   return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
 }
 
 function dataSheet() {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const ss = book();
   let sh = ss.getSheetByName(DATA);
   if (!sh) {
     sh = ss.insertSheet(DATA);
@@ -143,7 +148,7 @@ function tidy() {
 /* ---------- readable log ---------- */
 
 function writeLog(day, c) {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const ss = book();
   let sh = ss.getSheetByName(LOG);
   if (!sh) {
     sh = ss.insertSheet(LOG, 0);
