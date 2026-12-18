@@ -141,7 +141,7 @@ function setMark(id,s,btn){
 const qT={};
 function setQty(id,v,anim){
   const m=st.marks[id],it=BY[id];if(!m)return;
-  m.q=Math.max(minQ(it),Math.min(9999,v));save();
+  m.q=Math.max(1,Math.min(9999,v));save();
   const inp=$('q-'+id);if(inp&&document.activeElement!==inp)inp.value=m.q;
   if(anim&&inp&&!calm){inp.classList.remove('num-bump');void inp.offsetWidth;inp.classList.add('num-bump')}
   summary(false);
