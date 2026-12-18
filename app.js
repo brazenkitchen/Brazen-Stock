@@ -21,7 +21,7 @@ const KEY='brazen-stock-v3',HKEY='brazen-history-v3';
 const $=i=>document.getElementById(i);
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
-let st={marks:{},who:'',eos1:false,eos2:false,notes:'',day:DAY},filter='all',q='',dbp=null;
+let st={marks:{},who:'',eos1:false,eos2:false,notes:'',tillCD:'',tillBZ:'',day:DAY},filter='all',q='',dbp=null;
 const dayLabel=(o={weekday:'long',day:'numeric',month:'long'})=>dayDate(DAY).toLocaleDateString('en-GB',o);
 const supName=it=>SUP[it.s]??it.s;
 const minQ=it=>it.r.min||1, stepQ=it=>it.r.step||1, defQ=it=>it.r.def||it.r.min||it.r.step||1;
@@ -30,6 +30,8 @@ const LBL={ok:'OK',low:'Low',out:'Out',full:'Full'};
 const need=s=>s==='low'||s==='out'||s==='full';
 const unitTxt=it=>it.r.u||'packs';
 const one=u=>({loaves:'loaf',boxes:'box','gas cans':'gas can'}[u]||u.replace(/s$/,''));
+const money=v=>{const t=String(v||'').replace(/[£,\s]/g,'');return /^\d+(\.\d{1,2})?$/.test(t)?Number(t).toFixed(2):''};
+const tillOk=()=>!!(money(st.tillCD)&&money(st.tillBZ));
 const fmtQ=(it,q)=>it.r.u==='kg'?q+'kg':q+' '+(Number(q)===1?one(it.r.u):it.r.u);
 
 function save(){st.day=DAY;try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}}
@@ -82,6 +84,9 @@ function summary(anim=true){
   const sg=grpUrl(contacts.STAFF),sgOk=!!sg;
   $('wa').href=sgOk?sg:'https://wa.me/?text='+encodeURIComponent(txt);$('wa').textContent=sgOk?'Copy & open stock chat':'Send on WhatsApp';$('wa').dataset.grp=sgOk?'1':'0';
   const t=new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
+  const ok=tillOk();['wa','copy'].forEach(i=>$(i).setAttribute('aria-disabled',!ok));
+  [['tillCD','mCD'],['tillBZ','mBZ']].forEach(([i,m])=>{const v=st[i];$(m).className='money'+(money(v)?' ok':(String(v||'').trim()?' bad':''))});
+  if(ok)$('tillNeed').hidden=true;
   renderSup();
   $('bubble').innerHTML=esc(txt).replace(/\*([^*\n]+)\*/g,'<b>$1</b>').replace(/_([^_\n]+)_/g,'<i>$1</i>')+`<span class="tm">${t} ✓✓</span>`;
 }
@@ -91,7 +96,7 @@ function buildText(){
   const extra=(st.notes||'').split('\n').map(x=>x.trim()).filter(Boolean);
   const d=dayLabel({weekday:'short',day:'numeric',month:'short'});
   const parts=[`*Brazen stock order – ${d}*`];
-  if(!list.length&&!extra.length){parts.push('Nothing to order.');return parts.join('\n\n')}
+  if(!list.length&&!extra.length){parts.push('Nothing to order.');if(tillOk())parts.push(`*TILL CHANGE*\nCheat Daze – £${money(st.tillCD)}\nBrazen – £${money(st.tillBZ)}`);return parts.join('\n\n')}
   const PRI=['sando-bread','lpg-tanks','oil-drums'];
   const pri=list.filter(i=>PRI.includes(i.id));
   if(pri.length)parts.push('*PRIORITY*\n'+pri.map(i=>line(i)+(i.s?` (${supName(i)})`:'')).join('\n'));
@@ -99,6 +104,7 @@ function buildText(){
   const ORD=['Costco','Manningham Poultry','Tesco','Bookers','Adams'],rk=k=>{const i=ORD.indexOf(k);return i<0?(k==='No supplier set'?99:50):i};
   Object.keys(g).sort((a,b)=>rk(a)-rk(b)||g[b].length-g[a].length).forEach(k=>parts.push(`*${k.toUpperCase()}*\n`+g[k].map(line).join('\n')));
   if(extra.length)parts.push('*ALSO NEEDED*\n'+extra.join('\n'));
+  if(tillOk())parts.push(`*TILL CHANGE*\nCheat Daze – £${money(st.tillCD)}\nBrazen – £${money(st.tillBZ)}`);
   return parts.join('\n\n');
 }
 function sparks(btn,s){
@@ -151,6 +157,7 @@ $('list').addEventListener('change',e=>{const id=e.target.dataset.id;if(id&&st.m
 $('q').addEventListener('input',e=>{q=e.target.value.trim().toLowerCase();render()});
 $('chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;filter=b.dataset.f;document.querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed',c===b));render()});
 $('checker').addEventListener('input',e=>{st.who=e.target.value.trim();save();summary(false)});
+['tillCD','tillBZ'].forEach(k=>$(k).addEventListener('input',e=>{st[k]=e.target.value;save();summary(false);writeMeta();scheduleDay()}));
 $('notesBox').addEventListener('input',e=>{st.notes=e.target.value;save();summary(false);writeMeta();scheduleDay()});
 ['eos1','eos2'].forEach(k=>$(k).addEventListener('change',e=>{st[k]=e.target.checked;save();summary(false);writeMeta(0);scheduleDay()}));
 
@@ -170,14 +177,14 @@ function writeMeta(ms=600){
   clearTimeout(metaT);metaPend++;
   metaT=setTimeout(async()=>{
     const db=await dbp;
-    if(db)try{await db.doc('days/'+DAY).set({notes:st.notes||'',eos1:!!st.eos1,eos2:!!st.eos2,at:Date.now()})}catch(e){}
+    if(db)try{await db.doc('days/'+DAY).set({notes:st.notes||'',eos1:!!st.eos1,eos2:!!st.eos2,tillCD:st.tillCD||'',tillBZ:st.tillBZ||'',at:Date.now()})}catch(e){}
     metaPend=0;
   },ms);
 }
 function checkDoc(day=DAY){
   const items={};Object.entries(st.marks).forEach(([id,m])=>{if(need(m.s)&&BY[id])items[id]=[m.s,m.s==='full'?0:(m.q??defQ(BY[id]))]});
   const list=Object.entries(items).map(([id,[s,q]])=>BY[id].n+' – '+(s==='full'?'full':s+' – '+fmtQ(BY[id],q)));
-  return {day,at:dayDate(day).getTime(),notes:st.notes||'',items,list,checked:Object.keys(st.marks).length,eos:!!st.eos1,who:st.who||'',updated:Date.now()};
+  return {day,at:dayDate(day).getTime(),notes:st.notes||'',items,list,checked:Object.keys(st.marks).length,eos:!!st.eos1,who:st.who||'',tillCD:money(st.tillCD),tillBZ:money(st.tillBZ),updated:Date.now()};
 }
 function localHist(){try{return JSON.parse(localStorage.getItem(HKEY)||'[]')}catch(e){return []}}
 async function saveDay(doc=checkDoc()){
@@ -209,6 +216,7 @@ async function connect(){
     if(day!==DAY||!s.exists||metaPend)return;const v=s.data()||{};
     if(document.activeElement!==$('notesBox')&&typeof v.notes==='string'&&v.notes!==st.notes){st.notes=v.notes;$('notesBox').value=v.notes}
     ['eos1','eos2'].forEach(k=>{if(typeof v[k]==='boolean'&&v[k]!==st[k]){st[k]=v[k];$(k).checked=v[k]}});
+    ['tillCD','tillBZ'].forEach(k=>{if(typeof v[k]==='string'&&v[k]!==st[k]&&document.activeElement!==$(k)){st[k]=v[k];$(k).value=v[k]}});
     save();summary(false);
   });
   unsub.push(u2);
@@ -216,7 +224,7 @@ async function connect(){
 function rollover(){
   const k=dayKeyOf(Date.now());if(k===DAY)return;
   saveDay(checkDoc(DAY));
-  DAY=k;st={marks:{},who:st.who,notes:'',eos1:false,eos2:false,day:DAY};save();
+  DAY=k;st={marks:{},who:st.who,notes:'',eos1:false,eos2:false,tillCD:'',tillBZ:'',day:DAY};save();$('tillCD').value='';$('tillBZ').value='';
   $('notesBox').value='';$('eos1').checked=false;$('eos2').checked=false;$('today').textContent='Stock day: '+dayLabel();
   render();connect();
 }
@@ -230,7 +238,7 @@ $('rstNo').addEventListener('click',()=>{rstOpen(false);$('rstBtn').focus()});
 $('rstYes').addEventListener('click',async()=>{
   const day=DAY;rstOpen(false);$('rstMsg').textContent='Resetting…';
   Object.keys(qT).forEach(k=>{clearTimeout(qT[k]);delete qT[k]});clearTimeout(dayT);clearTimeout(metaT);metaPend=0;
-  st={marks:{},who:st.who,notes:'',eos1:false,eos2:false,day};save();
+  st={marks:{},who:st.who,notes:'',eos1:false,eos2:false,tillCD:'',tillBZ:'',day};save();$('tillCD').value='';$('tillBZ').value='';
   $('notesBox').value='';$('eos1').checked=false;$('eos2').checked=false;render();
   try{localStorage.setItem(HKEY,JSON.stringify(localHist().filter(x=>x.id!==day)))}catch(e){}
   const db=await dbp;let ok=!db;
@@ -239,11 +247,12 @@ $('rstYes').addEventListener('click',async()=>{
   setTimeout(()=>{$('rstMsg').textContent=''},6000);
 });
 
-$('wa').addEventListener('click',()=>{
+const blockSend=e=>{if(tillOk())return false;e.preventDefault();$('tillNeed').hidden=false;$('msg').textContent='';const el=money(st.tillCD)?$('tillBZ'):$('tillCD');$('till').scrollIntoView({behavior:calm?'auto':'smooth',block:'center'});setTimeout(()=>el.focus({preventScroll:true}),400);return true};
+$('wa').addEventListener('click',e=>{if(blockSend(e))return;
   if($('wa').dataset.grp==='1'){try{navigator.clipboard.writeText(buildText()).then(()=>{$('msg').textContent='Message copied. In the stock chat, tap the message box and paste.'},()=>{$('msg').textContent='Copy was blocked. Use the Copy button, then paste in the chat.'})}catch(err){}}
   saveDay();
 });
-$('copy').addEventListener('click',async()=>{
+$('copy').addEventListener('click',async e=>{if(blockSend(e))return;
   try{await navigator.clipboard.writeText(buildText());$('msg').textContent='Copied. Paste it into the staff chat.'}
   catch(err){$('msg').textContent='Copy was blocked here. Use Send on WhatsApp instead.'}
   saveDay();
@@ -342,7 +351,7 @@ function route(){
 addEventListener('hashchange',route);
 
 load();
-$('today').textContent='Stock day: '+dayLabel();$('checker').value=st.who||'';$('eos1').checked=!!st.eos1;$('eos2').checked=!!st.eos2;$('notesBox').value=st.notes||'';$('n-STAFF').value=contacts.STAFF||'';linkUI();
+$('today').textContent='Stock day: '+dayLabel();$('checker').value=st.who||'';$('eos1').checked=!!st.eos1;$('eos2').checked=!!st.eos2;$('notesBox').value=st.notes||'';$('tillCD').value=st.tillCD||'';$('tillBZ').value=st.tillBZ||'';$('n-STAFF').value=contacts.STAFF||'';linkUI();
 render();route();
 const API=String(window.BRAZEN_API||'').trim();
 dbp=Promise.resolve(API&&window.makeStockApi?window.makeStockApi(API):null);

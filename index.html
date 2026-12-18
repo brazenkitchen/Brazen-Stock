@@ -107,6 +107,17 @@ section.cat{padding-top:26px}
 @keyframes fly{to{transform:translate(var(--dx),var(--dy)) scale(.2);opacity:0}}
 @media(max-width:460px){.item{grid-template-columns:minmax(0,1fr)}.seg button{flex:1}}
 
+#till{background:#1a0303;padding:28px 0 30px;border-top:3px solid var(--gold)}
+#till p{color:var(--mute);font-style:italic;margin:12px 0 14px}
+.tills{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.tills label{display:block;font:600 13px Montserrat;letter-spacing:.12em;text-transform:uppercase;color:var(--cream)}
+.money{display:flex;align-items:center;margin-top:6px;border:1.5px solid var(--line);border-radius:4px;background:#140303;transition:border-color .2s}
+.money b{padding:0 4px 0 12px;font:400 30px/1 "League Gothic",Oswald,sans-serif;color:var(--gold)}
+.money input{flex:1;width:100%;border:0;background:transparent;padding:10px 12px 10px 4px;font:400 30px/1 "League Gothic",Oswald,sans-serif;color:var(--gold);outline:none}
+.money.ok{border-color:var(--gold)}
+.money.bad{border-color:var(--red)}
+.btn[aria-disabled=true]{opacity:.45;filter:grayscale(.6)}
+#tillNeed{margin:12px 0 0;padding:10px 12px;border-left:4px solid var(--red);background:rgba(212,20,28,.12);color:var(--cream);font-weight:600}
 #eos{background:#140000;padding:30px 0;border-top:3px solid var(--red)}
 #eos .tab{background:var(--red);color:#fff}
 .warn{margin:14px 0 16px;padding:12px 14px;border-left:4px solid var(--red);background:rgba(212,20,28,.12);color:var(--cream);font-weight:500}
@@ -217,6 +228,16 @@ section.cat{padding-top:26px}
     <textarea id="notesBox" placeholder="e.g. Lemons x 2 bags (Tesco)"></textarea>
   </div>
 </section>
+<section id="till">
+  <div class="wrap">
+    <span class="tab">Till change</span>
+    <p>Count the change in each till. The stock list can't be sent until both are filled in.</p>
+    <div class="tills">
+      <label for="tillCD">Cheat Daze<span class="money" id="mCD"><b>£</b><input id="tillCD" inputmode="decimal" placeholder="0.00" autocomplete="off"></span></label>
+      <label for="tillBZ">Brazen<span class="money" id="mBZ"><b>£</b><input id="tillBZ" inputmode="decimal" placeholder="0.00" autocomplete="off"></span></label>
+    </div>
+  </div>
+</section>
 <section id="eos">
   <div class="wrap">
     <span class="tab">End of shift</span>
@@ -236,6 +257,7 @@ section.cat{padding-top:26px}
     </div>
     <button class="lk" id="lkSTAFF" hidden>Change stock chat link</button>
     <div class="num" id="numSTAFF"><label for="n-STAFF">Stock chat group link</label><input id="n-STAFF" inputmode="url" placeholder="chat.whatsapp.com/… link"></div>
+    <p id="tillNeed" hidden>Fill in the till change for Cheat Daze and Brazen first. <a href="#till" style="color:var(--gold)">Go to till change</a></p>
     <div id="supMsgs"></div>
     <div id="msg" role="status"></div>
     <p class="tag">Bold flavours. Fired up.</p>

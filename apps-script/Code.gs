@@ -152,7 +152,7 @@ function writeLog(day, c) {
   let sh = ss.getSheetByName(LOG);
   if (!sh) {
     sh = ss.insertSheet(LOG, 0);
-    sh.appendRow(['Stock day', 'Items checked', 'To order', 'Anything else', 'End of shift done', 'Checked by', 'Last updated']);
+    sh.appendRow(['Stock day', 'Items checked', 'To order', 'Anything else', 'End of shift done', 'Checked by', 'Last updated', 'Till change – Cheat Daze (£)', 'Till change – Brazen (£)']);
     sh.setFrozenRows(1);
     sh.getRange('1:1').setFontWeight('bold');
   }
@@ -167,8 +167,10 @@ function writeLog(day, c) {
     c.notes || '',
     c.eos ? 'Yes' : 'No',
     c.who || '',
-    new Date()
+    new Date(),
+    c.tillCD || '',
+    c.tillBZ || ''
   ]];
-  if (row) sh.getRange(row, 1, 1, 7).setValues(vals);
+  if (row) sh.getRange(row, 1, 1, 9).setValues(vals);
   else sh.appendRow(vals[0]);
 }
